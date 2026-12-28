@@ -83,9 +83,11 @@ function analyze(text){
    if(exclusive&&h-l<2){issue('В открытом интервале нет допустимых значений при шаге '+fmt(1));return}
    if(!exclusive&&!/включительно/i.test(line))issue('Уточните включение границ. Черновик включает обе, шаг '+fmt(1)+'.')
    const valid=exclusive?[l+1,h-1]:[l,h],invalid=exclusive?[l,h]:[l-1,h+1]
-   for(const x of new Set([...valid,...invalid])){
-    const ok=valid.includes(x)
-    add(ok?'Граница':'Негативный',('Проверить значение '+fmt(x)+' '+u).trim(),ok?'Значение принято':'Значение отклонено, причина видна')
+   const middle=valid[0]+Math.floor((valid[1]-valid[0])/2)
+   const interior=middle>valid[0]&&middle<valid[1]?[middle]:[]
+   for(const x of new Set([...valid,...invalid,...interior])){
+    const ok=valid.includes(x)||interior.includes(x)
+    add(interior.includes(x)?'Позитивный':ok?'Граница':'Негативный',('Проверить значение '+fmt(x)+' '+u).trim(),ok?'Значение принято':'Значение отклонено, причина видна')
    }
    return
   }

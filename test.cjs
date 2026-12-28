@@ -2,7 +2,7 @@ const test=require('node:test'),assert=require('node:assert/strict')
 const {analyze,report}=require('./engine')
 global.JSZip=require('./jszip.min')
 test('пустой ввод и лимит',()=>{assert.throws(()=>analyze(' '));assert.throws(()=>analyze('x\n'.repeat(31)))})
-test('границы',()=>assert.deepEqual(analyze('От 1 до 3').cases.map(c=>c.type),['Граница','Граница','Негативный','Негативный']))
+test('границы',()=>assert.deepEqual(analyze('От 1 до 3').cases.map(c=>c.type),['Граница','Граница','Негативный','Негативный','Позитивный']))
 test('обратные границы',()=>assert.equal(analyze('От 8 до 2').cases.length,0))
 test('неизвестная область',()=>assert.equal(analyze('xyz').issues.length,1))
 test('различные лимиты',()=>assert.equal(analyze('Лимит 10\nЛимит 20').issues.some(q=>q.msg.includes('противоречие')),true))
@@ -87,4 +87,12 @@ test('#9 согласие на отправку письма',()=>{
  assert.match(p.cases[0].expected,/ровно одно/)
  assert.match(p.cases[3].expected,/Дубликат/)
  assert.equal(analyze('Отправить письмо без подтверждения').cases.length,0)
+})
+
+test('#10 внутреннее значение без дублей',()=>{
+ const a=analyze('От 1 до 10 включительно.').cases
+ assert.equal(a[4].step,'Проверить значение 5')
+ assert.equal(a[4].expected,'Значение принято')
+ assert.equal(analyze('От 3 до 3 включительно').cases.length,3)
+ assert.equal(analyze('От 3 до 4 включительно').cases.length,4)
 })
