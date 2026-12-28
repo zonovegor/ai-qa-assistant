@@ -1,6 +1,6 @@
 # AI QA Assistant
 
-[Открыть демо](https://zonovegor.github.io/ai-qa-assistant/) · [Посмотреть прогоны GitHub Actions](https://github.com/zonovegor/ai-qa-assistant/actions/workflows/qa.yml) · Егор Зонов
+[Открыть демо](https://zonovegor.github.io/ai-qa-assistant/) · [Открыть Allure](https://zonovegor.github.io/ai-qa-assistant/allure/) · [Посмотреть прогоны GitHub Actions](https://github.com/zonovegor/ai-qa-assistant/actions/workflows/qa.yml) · Егор Зонов
 
 AI QA Assistant помогает подготовить и провести ручное тестирование. Приложение предлагает тест-кейсы по требованиям, отмечает неоднозначные формулировки и связывает каждый сценарий с исходным требованием. Результаты проверок и дефекты можно выгрузить в Excel.
 
@@ -69,7 +69,7 @@ python -m pytest -v test_ui.py --alluredir=allure-results --clean-alluredir
 
 ### Отчёт Allure
 
-Выберите завершённый прогон в [GitHub Actions](https://github.com/zonovegor/ai-qa-assistant/actions/workflows/qa.yml), скачайте архив `qa-report` из раздела **Artifacts**, распакуйте его и откройте `allure-report/index.html`. Для скачивания войдите в GitHub.
+[Последний опубликованный отчёт](https://zonovegor.github.io/ai-qa-assistant/allure/) доступен без скачивания. Для просмотра конкретного запуска выберите завершённый прогон в [GitHub Actions](https://github.com/zonovegor/ai-qa-assistant/actions/workflows/qa.yml), скачайте архив `qa-report` из раздела **Artifacts**, распакуйте его и откройте `allure-report/index.html`. Для скачивания войдите в GitHub.
 
 Allure показывает результаты 9 браузерных тестов. Если проверка завершается ошибкой, к отчёту прикладывается скриншот страницы. Результаты 24 тестов Node.js доступны в журнале шага **Node regression**.
 
@@ -78,3 +78,8 @@ Allure показывает результаты 9 браузерных тест
 ```bash
 npx --yes allure-commandline@2.34.1 generate allure-results --single-file --clean -o allure-report
 ```
+
+## Публикация на GitHub Pages
+
+GitHub Pages получает новую версию приложения из актуального коммита main только после успешного прогона. Если тесты упали, но Allure собран, обновляется отчёт, а файлы приложения берутся из ранее опубликованного коммита. Его идентификатор хранится в [version.txt](https://zonovegor.github.io/ai-qa-assistant/version.txt). Если отчёт или предыдущую версию получить не удалось, публикация останавливается. Прогоны pull request не меняют сайт.
+
