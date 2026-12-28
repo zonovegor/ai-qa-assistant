@@ -22,3 +22,10 @@ test('#1 запрет входа имеет приоритет над шабло
  assert.match(a.cases[0].expected,/сессия не создана/)
  assert.equal(analyze('Вход по паролю разрешён').cases.length,2)
 })
+
+test('#2 запрещённый возврат не зачисляет деньги',()=>{
+ const p=analyze('Возврат билетов запрещён.')
+ assert.equal(p.cases.length,1)
+ assert.match(p.cases[0].expected,/зачисления нет/)
+ assert.equal(analyze('Возврат билетов разрешён').cases.length,2)
+})
