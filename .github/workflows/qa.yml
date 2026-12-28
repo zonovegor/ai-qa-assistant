@@ -56,6 +56,7 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: read
+      actions: read
       pages: write
       id-token: write
     environment:
@@ -86,8 +87,11 @@ jobs:
           mkdir -p site/allure
           git archive "$version" -- index.html engine.js app.js excel.js jszip.min.js JSZip-License.txt | tar -x -C site
           echo "$version" > site/version.txt
-          cp results/allure-report/index.html site/allure/index.html
           echo "App: $version · Report: $GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
+      - name: Publish latest and previous Allure reports
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 build_history.py
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
