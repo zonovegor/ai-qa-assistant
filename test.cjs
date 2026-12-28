@@ -96,3 +96,11 @@ test('#10 внутреннее значение без дублей',()=>{
  assert.equal(analyze('От 3 до 3 включительно').cases.length,3)
  assert.equal(analyze('От 3 до 4 включительно').cases.length,4)
 })
+
+test('#11 длина и алфавит цифрового кода',()=>{
+ const a=analyze('Код подтверждения содержит ровно 6 цифр.').cases
+ assert.deepEqual(a.slice(0,3).map(c=>c.step),[5,6,7].map(n=>'Ввести код из '+n+' цифр'))
+ assert.equal(a[1].type,'Позитивный')
+ assert.match(a[3].step,/буквой/)
+ assert.equal(analyze('Код содержит ровно 0 цифр').cases.length,0)
+})
