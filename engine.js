@@ -68,13 +68,13 @@ function analyze(text){
    issue((ref.line===line?'Повтор ':'Возможное противоречие с ')+ref.id+' — сравните формулировки.')
   }else limits.set(key,{id,line})
   // Work on a scaled integer grid to avoid floating point boundary errors.
-  const m=line.match(/от\s+(\d+(?:[.,]\d+)?)\s+до\s+(\d+(?:[.,]\d+)?)(?![\d]|[,.]\d)\s*([а-яёa-z%₽]*)/i)
+  const m=line.match(/от\s+([-−]?\d+(?:[.,]\d+)?)\s+до\s+([-−]?\d+(?:[.,]\d+)?)(?![\d]|[,.]\d)\s*([а-яёa-z%₽°]*)/i)
   if(m){
    const [,low,high,unit]=m
    const u=/^(включительно|включая|исключая|не|и|или)$/i.test(unit)?'':unit
    const precision=Math.max(/^руб|₽/i.test(u)?2:0,...[low,high].map(v=>v.split(/[.,]/)[1]?.length||0))
    const scale=10**precision
-   const scaled=v=>Math.round(Number(v.replace(',','.'))*scale)
+   const scaled=v=>Math.round(Number(v.replace('−','-').replace(',','.'))*scale)
    const l=scaled(low),h=scaled(high)
    if(precision>6||![l-1,h+1,h-l].every(Number.isSafeInteger)){issue('Уточните точность числового ограничения.');return}
    if(l>h){issue('Минимум превышает максимум. Согласуйте границы.');return}

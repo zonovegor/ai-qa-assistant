@@ -73,3 +73,10 @@ test('#7 факт дефекта сохраняется в журнале, ис�
  assert.match(await zip.file('xl/worksheets/sheet4.xml').async('string'),/Сбой/)
  assert.doesNotMatch(await zip.file('xl/worksheets/sheet3.xml').async('string'),/Сбой/)
 })
+
+test('#8 знаковые температуры',()=>{
+ for(const sign of ['-','−']){
+ const p=analyze('Температура от '+sign+'5 до 5 °C включительно.')
+ assert.deepEqual(p.cases.slice(0,4).map(c=>c.step),[-5,5,-6,6].map(x=>'Проверить значение '+x+' °C'))
+ }
+})
