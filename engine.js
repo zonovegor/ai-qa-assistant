@@ -78,8 +78,10 @@ function analyze(text){
    if(precision>6||![l-1,h+1,h-l].every(Number.isSafeInteger)){issue('Уточните точность числового ограничения.');return}
    if(l>h){issue('Минимум превышает максимум. Согласуйте границы.');return}
    const fmt=x=>(x/scale).toFixed(precision).replace('.',',')
-   if(!/включительно/i.test(line))issue('Уточните включение границ. Черновик включает обе, шаг '+fmt(1)+'.')
-   const valid=[l,h],invalid=[l-1,h+1]
+   const exclusive=/не включая границ|исключая границ|не включительно|строго между/i.test(line)
+   if(exclusive&&h-l<2){issue('В открытом интервале нет допустимых значений при шаге '+fmt(1));return}
+   if(!exclusive&&!/включительно/i.test(line))issue('Уточните включение границ. Черновик включает обе, шаг '+fmt(1)+'.')
+   const valid=exclusive?[l+1,h-1]:[l,h],invalid=exclusive?[l,h]:[l-1,h+1]
    for(const x of new Set([...valid,...invalid])){
     const ok=valid.includes(x)
     add(ok?'Граница':'Негативный',('Проверить значение '+fmt(x)+' '+u).trim(),ok?'Значение принято':'Значение отклонено, причина видна')
