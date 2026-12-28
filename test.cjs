@@ -42,3 +42,10 @@ test('#4 открытый интервал и пустое множество',(
  assert.deepEqual(p.cases.slice(0,4).map(c=>[c.step.split(' ')[2],c.type]),[['2','Граница'],['4','Граница'],['1','Негативный'],['5','Негативный']])
  assert.equal(analyze('От 1 до 2 не включительно').cases.length,0)
 })
+
+test('#5 права гостя и направление передачи',()=>{
+ const a=analyze('Гость может скачать файл.\nГостю запрещено скачивать файл.')
+ assert.equal(a.cases.length,0)
+ assert.ok(a.issues.some(q=>q.id==='R2'&&q.msg.includes('R1')))
+ assert.match(analyze('Гость может скачать файл.').cases[0].step,/Скачать/)
+})
