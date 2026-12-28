@@ -49,3 +49,8 @@ test('#5 права гостя и направление передачи',()=>{
  assert.ok(a.issues.some(q=>q.id==='R2'&&q.msg.includes('R1')))
  assert.match(analyze('Гость может скачать файл.').cases[0].step,/Скачать/)
 })
+
+test('#6 отделяем единицы от служебных слов',()=>{
+ assert.ok(analyze('Билеты от 1 до 5 включительно.').cases.every(c=>!c.step.includes('включительно')))
+ assert.match(analyze('Файл от 1 до 5 МБ включительно').cases[0].step,/МБ$/)
+})
