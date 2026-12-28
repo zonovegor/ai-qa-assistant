@@ -29,3 +29,10 @@ test('#2 запрещённый возврат не зачисляет день�
  assert.match(p.cases[0].expected,/зачисления нет/)
  assert.equal(analyze('Возврат билетов разрешён').cases.length,2)
 })
+
+test('#3 рубли, десятичная точка и запятая',()=>{
+ for(const v of ['2,5','2.5']){
+  const a=analyze('Стоимость от 1 до '+v+' рубля включительно.')
+  assert.deepEqual(a.cases.slice(0,4).map(c=>c.step.split(' ')[2]),['1,00','2,50','0,99','2,51'])
+ }
+})

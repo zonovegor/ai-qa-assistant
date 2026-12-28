@@ -67,13 +67,23 @@ function analyze(text){
    const ref=limits.get(key)
    issue((ref.line===line?'Повтор ':'Возможное противоречие с ')+ref.id+' — сравните формулировки.')
   }else limits.set(key,{id,line})
-  const m=line.match(/от\s+(\d+)\s+до\s+(\d+)\s*([а-яёa-z%₽]*)/i)
+  // Work on a scaled integer grid to avoid floating point boundary errors.
+  const m=line.match(/от\s+(\d+(?:[.,]\d+)?)\s+до\s+(\d+(?:[.,]\d+)?)(?![\d]|[,.]\d)\s*([а-яёa-z%₽]*)/i)
   if(m){
-   const [,low,high,u]=m,l=Number(low),h=Number(high)
+   const [,low,high,u]=m
+   const precision=Math.max(/^руб|₽/i.test(u)?2:0,...[low,high].map(v=>v.split(/[.,]/)[1]?.length||0))
+   const scale=10**precision
+   const scaled=v=>Math.round(Number(v.replace(',','.'))*scale)
+   const l=scaled(low),h=scaled(high)
+   if(precision>6||![l-1,h+1,h-l].every(Number.isSafeInteger)){issue('Уточните точность числового ограничения.');return}
    if(l>h){issue('Минимум превышает максимум. Согласуйте границы.');return}
-   if(!Number.isSafeInteger(h+1)){issue('Проверьте точность числового ограничения.');return}
-   if(!/включительно/i.test(line))issue('Уточните включение границ. В черновике обе включены, шаг равен 1.')
-   for(const x of new Set([l,h,l-1,h+1]))add(x<l||x>h?'Негативный':'Граница','Проверить значение '+x+' '+u,x<l||x>h?'Значение отклонено, причина видна':'Значение принято')
+   const fmt=x=>(x/scale).toFixed(precision).replace('.',',')
+   if(!/включительно/i.test(line))issue('Уточните включение границ. Черновик включает обе, шаг '+fmt(1)+'.')
+   const valid=[l,h],invalid=[l-1,h+1]
+   for(const x of new Set([...valid,...invalid])){
+    const ok=valid.includes(x)
+    add(ok?'Граница':'Негативный',('Проверить значение '+fmt(x)+' '+u).trim(),ok?'Значение принято':'Значение отклонено, причина видна')
+   }
    return
   }
   const blocked=/запрещ[её]н|запреща|нельзя|не разреш[её]н|не допускается/i.test(line)
