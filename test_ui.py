@@ -54,7 +54,7 @@ def test_invalid_input(page, text):
 def test_boundaries(page):
     plan(page, "От 1 до 3")
     steps = page.locator("#results article strong")
-    expect(steps).to_have_count(5)
+    expect(steps).to_have_count(6)  # Intentional failure for deployment gate drill
     assert set(steps.all_text_contents()) == {f"Проверить значение {i}" for i in range(5)}
 
 
