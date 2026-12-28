@@ -8,3 +8,10 @@ test('неизвестная область',()=>assert.equal(analyze('xyz').iss
 test('различные лимиты',()=>assert.equal(analyze('Лимит 10\nЛимит 20').issues.some(q=>q.msg.includes('противоречие')),true))
 test('проверка AI и неопределённость',()=>{const p=analyze('AI-ассистент отвечает быстро');assert.equal(p.issues.length,1);assert.match(p.cases[0].step,/Трижды/)})
 test('экспорт и отчёт',async()=>{let p=analyze('Вход по паролю');let c=p.cases[0];c.status='Дефект';c.actual='=1+1 & <test>';assert.ok(report(c,p.req[0]).includes(c.actual));const f=await require('./excel')(p);const zip=await JSZip.loadAsync(await f.arrayBuffer());assert.match(await zip.file('xl/worksheets/sheet3.xml').async('string'),/=1\+1 &amp; &lt;test&gt;/)})
+test('явные адреса строк и ячеек Excel',async()=>{
+ const file=await require('./excel')(analyze('Оплата картой'))
+ const zip=await JSZip.loadAsync(await file.arrayBuffer())
+ const sheet=await zip.file('xl/worksheets/sheet1.xml').async('string')
+ assert.match(sheet,/<row r="2"><c r="A2"/)
+ assert.match(sheet,/<c r="F2"/)
+})

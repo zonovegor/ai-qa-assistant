@@ -14,7 +14,7 @@ async function excel({req,cases,issues}){
  zip.file('[Content_Types].xml','<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="'+types+'worksheet+xml"/><Override PartName="/xl/workbook.xml" ContentType="'+types+'sheet.main+xml"/></Types>')
  zip.file('xl/workbook.xml','<workbook xmlns="'+ns+'" xmlns:r="'+rel+'"><sheets>'+sheets.map(([n],i)=>'<sheet name="'+n+'" sheetId="'+(i+1)+'" r:id="r'+i+'"/>').join('')+'</sheets></workbook>')
  zip.file('xl/_rels/workbook.xml.rels',links(sheets.map((_,i)=>['worksheet','worksheets/sheet'+i+'.xml'])))
- sheets.forEach(([,rows],i)=>zip.file('xl/worksheets/sheet'+i+'.xml','<worksheet xmlns="'+ns+'"><cols><col min="1" max="1" width="15" customWidth="1"/><col min="2" max="6" width="52" customWidth="1"/></cols><sheetData>'+rows.map(row=>'<row>'+row.map(v=>'<c t="inlineStr"><is><t>'+xml(v)+'</t></is></c>').join('')+'</row>').join('')+'</sheetData></worksheet>'))
+ sheets.forEach(([,rows],i)=>zip.file('xl/worksheets/sheet'+i+'.xml','<worksheet xmlns="'+ns+'"><cols><col min="1" max="1" width="15" customWidth="1"/><col min="2" max="6" width="52" customWidth="1"/></cols><sheetData>'+rows.map((row,y)=>'<row r="'+(y+1)+'">'+row.map((v,x)=>'<c r="'+String.fromCharCode(65+x)+(y+1)+'" t="inlineStr"><is><t>'+xml(v)+'</t></is></c>').join('')+'</row>').join('')+'</sheetData></worksheet>'))
  return zip.generateAsync({type:'blob',mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})
 }
 if(typeof module!=='undefined')module.exports=excel
