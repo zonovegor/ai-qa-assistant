@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>История Allure · AI QA Assistant</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;height:100vh;height:100dvh;display:flex;flex-direction:column;font:14px system-ui,sans-serif;color:#19283f;background:#f3f6fb}
+header,nav,.group{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,nav{padding:12px 20px;justify-content:space-between}
+header{background:#16263f;color:white}
+a{color:#2357ad;text-decoration:none;font-weight:600}
+a:hover{text-decoration:underline}
+header a{color:#c7defe}
+strong{font-size:17px}
+select,button{color:inherit;font:inherit;cursor:pointer;border:1px solid #bcc9da;border-radius:7px;background:white;padding:8px;max-width:100%}
+button:disabled{opacity:.45;cursor:default}
+.group{min-width:0}
+#score{font-weight:700;color:#116644}
+#score.bad{color:#b22c22}
+#sha{font-family:monospace;color:#53647b}
+iframe{width:100%;flex:1;border:0;border-top:1px solid #cfd9e8;background:white}
+[hidden]{display:none}
+@media(max-width:720px){header,nav{padding:8px 10px}body{font-size:13px}.group{gap:7px}select{width:100%}strong{font-size:15px}}
+</style>
+<header>
+ <div class="group"><a href="../">← AI QA Assistant</a><strong>История Allure</strong></div>
+ <a id="full" target="_blank" rel="noopener">На весь экран ↗</a>
+</header>
+<nav aria-label="История прогонов">
+ <div class="group">
+  <select id="runs" aria-label="Выбрать прогон"></select>
+  <button id="problem">Последний с ошибкой</button>
+  <button id="latest">К последнему</button>
+ </div>
+ <div class="group">
+  <span id="score" role="status"></span><span id="sha"></span>
+  <a id="job" target="_blank" rel="noopener">GitHub Actions ↗</a>
+ </div>
+</nav>
+<div id="notice" hidden>Этот прогон недоступен в истории. Открыт последний отчёт.</div>
+<iframe id="report" title="Отчёт Allure"></iframe>
+<script>
+const historyRuns=/*RUNS*/[]
+const el=id=>document.getElementById(id)
+const failed=historyRuns.find(r=>r.passed!==r.total)
+const date=new Intl.DateTimeFormat('ru-RU',{dateStyle:'short',timeStyle:'short'})
+for(const r of historyRuns){
+ const title='№ '+r.number+' · '+date.format(r.time)+' · '+r.passed+'/'+r.total+(r.passed===r.total?' ✓':' · Ошибка')
+ el('runs').add(new Option(title,r.number))
+}
+function display(){
+ const key=new URL(location.href).searchParams.get('run')
+ const match=historyRuns.find(r=>String(r.number)===key)
+ const r=match||historyRuns[0]
+ el('notice').hidden=!key||!!match
+ el('runs').value=r.number
+ el('score').textContent='UI-тесты · '+r.passed+' из '+r.total+' пройдено'
+ el('score').className=r.passed===r.total?'':'bad'
+ el('sha').textContent=r.sha
+ el('latest').disabled=r===historyRuns[0]
+ el('problem').disabled=!failed||failed===r
+ el('job').href='https://github.com/zonovegor/ai-qa-assistant/actions/runs/'+r.id
+ el('full').href='./'+r.number+'/'
+ el('report').src=el('full').href
+ document.title='Allure № '+r.number+' · AI QA Assistant'
+}
+function openRun(n){location.assign('?run='+n)}
+el('runs').onchange=e=>openRun(e.target.value)
+el('latest').onclick=()=>openRun(historyRuns[0].number)
+el('problem').onclick=()=>openRun(failed.number)
+display()
+</script>
+</html>

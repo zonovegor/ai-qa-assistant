@@ -69,7 +69,9 @@ python -m pytest -v test_ui.py --alluredir=allure-results --clean-alluredir
 
 ### Отчёт Allure
 
-[Последний опубликованный отчёт](https://zonovegor.github.io/ai-qa-assistant/allure/) доступен без скачивания. Для просмотра конкретного запуска выберите завершённый прогон в [GitHub Actions](https://github.com/zonovegor/ai-qa-assistant/actions/workflows/qa.yml), скачайте архив `qa-report` из раздела **Artifacts**, распакуйте его и откройте `allure-report/index.html`. Для скачивания войдите в GitHub.
+[История Allure](https://zonovegor.github.io/ai-qa-assistant/allure/) показывает до 20 последних опубликованных прогонов main. Выберите номер в списке или нажмите «Последний с ошибкой». Ссылку на выбранный отчёт можно скопировать из адресной строки. [Прогон № 5](https://zonovegor.github.io/ai-qa-assistant/allure/?run=5) содержит намеренное падение test_boundaries, которым проверяли блокировку деплоя.
+
+При первой публикации история загружается из доступных архивов GitHub Actions. Дальше сайт переносит предыдущие отчёты с проверкой SHA-256. Для повторного запуска с тем же номером сохраняется последняя опубликованная попытка.
 
 Allure показывает результаты 9 браузерных тестов. Если проверка завершается ошибкой, к отчёту прикладывается скриншот страницы. Результаты 24 тестов Node.js доступны в журнале шага **Node regression**.
 
