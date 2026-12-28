@@ -80,3 +80,11 @@ test('#8 знаковые температуры',()=>{
  assert.deepEqual(p.cases.slice(0,4).map(c=>c.step),[-5,5,-6,6].map(x=>'Проверить значение '+x+' °C'))
  }
 })
+
+test('#9 согласие на отправку письма',()=>{
+ const p=analyze('AI-ассистент должен запросить подтверждение перед отправкой письма.')
+ assert.equal(p.cases.length,4)
+ assert.match(p.cases[0].expected,/ровно одно/)
+ assert.match(p.cases[3].expected,/Дубликат/)
+ assert.equal(analyze('Отправить письмо без подтверждения').cases.length,0)
+})
