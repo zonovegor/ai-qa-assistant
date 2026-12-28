@@ -15,3 +15,10 @@ test('явные адреса строк и ячеек Excel',async()=>{
  assert.match(sheet,/<row r="2"><c r="A2"/)
  assert.match(sheet,/<c r="F2"/)
 })
+
+test('#1 запрет входа имеет приоритет над шаблоном',()=>{
+ const a=analyze('Вход по паролю запрещён.')
+ assert.deepEqual(a.cases.map(c=>c.type),['Негативный'])
+ assert.match(a.cases[0].expected,/сессия не создана/)
+ assert.equal(analyze('Вход по паролю разрешён').cases.length,2)
+})
