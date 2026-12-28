@@ -132,6 +132,6 @@ function analyze(text){
  return {req,cases,issues}
 }
 function report(c,req){
- return [c.code+' · '+c.step,'Требование — '+req,'Окружение — '+(c.env||'уточнить'),'Шаги — '+c.step,'Ожидалось — '+c.expected,'Фактически — '+(c.actual||'заполнить наблюдение')].join('\n')
+ return [c.code+' · '+c.step,'Требование — '+req,...[['severity','Severity'],['priority','Priority'],['pre','Предусловия'],['data','Тестовые данные']].filter(([k])=>c[k]).map(([k,label])=>label+' — '+c[k]),'Окружение — '+(c.env||'уточнить'),'Шаги — '+c.step,'Ожидалось — '+c.expected,'Фактически — '+(c.actual||'заполнить наблюдение')].join('\n')
 }
 if(typeof module!=='undefined')module.exports={analyze,report}

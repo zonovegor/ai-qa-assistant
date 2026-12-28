@@ -104,3 +104,62 @@ test('#11 длина и алфавит цифрового кода',()=>{
  assert.match(a[3].step,/буквой/)
  assert.equal(analyze('Код содержит ровно 0 цифр').cases.length,0)
 })
+
+function session(){
+ const vm=require('node:vm'), el={popup:{showModal(){},close(){}}}
+ const ctx=vm.createContext({analyze,report,document:{getElementById:id=>el[id]??={focus(){}}},localStorage:{getItem(){},setItem(k,s){el.saved=JSON.parse(s)[0]}}})
+ const run=s=>vm.runInContext(s,ctx)
+ run(require('node:fs').readFileSync(__dirname+'/app.js','utf8'))
+ const submit=patch=>{
+  const html=el.inside.innerHTML
+  for(const [,id,content] of html.matchAll(/<(?:select|textarea) id="(\w+)"[^>]*>(.*?)<\/(?:select|textarea)>/gs)){
+   const value=content.match(/value="([^"]*)" selected/)?.[1]??(content.startsWith('<option')?'':content)
+   el[id]={value:patch[id]??value,focus(){el.invalid=id}}
+  }
+  el.editor.onsubmit({preventDefault(){}})
+ }
+ const status=value=>el.results.onchange({target:{dataset:{status:'0'},value}})
+ return {el,run,submit,status}
+}
+test('ручной кейс для неизвестного требования, валидация и экранирование',()=>{
+ const {el,run,submit}=session()
+ el.source.value='Флюгер вращается';el.run.onclick()
+ el.addCase.onclick();submit({step:' ',expected:'Да'})
+ assert.equal(el.invalid,'step')
+ submit({step:'Нажать',expected:'Да',pre:'<setup>',data:'42'})
+ assert.equal(el.saved.cases[0].code,'TC-01')
+ assert.match(el.results.innerHTML,/&lt;setup&gt;/)
+ assert.match(el.stats.innerHTML,/1\/1/)
+ run('tab=1;render()');assert.match(el.results.innerHTML,/42/)
+})
+for(const value of ['Заблокирован','Пропущен'])test(value+' требует причину и не считается выполненным',()=>{
+ const {el,status,submit,run}=session()
+ status(value);submit({reason:' '});assert.equal(el.invalid,'reason')
+ submit({reason:'Нет стенда'})
+ assert.match(el.count.textContent,/Проверено 0 /)
+ assert.equal(el.saved.cases[0].status,value)
+ status('Пройден');assert.equal(el.saved.cases[0].reason,'')
+ run('tab=5;render()');assert.match(el.results.innerHTML,/Нет стенда/)
+})
+test('классификация дефекта, отчёт и архив XLSX',async()=>{
+ const {el,status,submit}=session()
+ status('Дефект');submit({actual:'Ошибка',severity:'Major'})
+ assert.equal(el.invalid,'priority')
+ submit({actual:'Ошибка',severity:'Major',priority:'High',pre:'Вход',data:'=1+1'})
+ const sheet=async i=>(await JSZip.loadAsync(await (await require('./excel')(el.saved)).arrayBuffer())).file('xl/worksheets/sheet'+i+'.xml').async('string')
+ assert.match(report(el.saved.cases[0],'R1'),/Major.*High/s)
+ assert.match(await sheet(3),/Вход.*=1\+1.*Major.*High/s)
+ assert.match(await sheet(5),/Дефект<.*?>1</s)
+ status('Пройден')
+ assert.doesNotMatch(await sheet(3),/Major/)
+ assert.match(await sheet(4),/Major.*High/s)
+ assert.equal(el.saved.cases[0].priority,'')
+})
+test('старый план без новых полей и смена данных после прогона',()=>{
+ const {el,status,run,submit}=session()
+ run("plan=JSON.parse(JSON.stringify(plan));render()")
+ assert.doesNotMatch(el.results.innerHTML,/undefined/)
+ status('Пройден');run('edit(0)');submit({data:'Новый набор'})
+ assert.equal(el.saved.cases[0].status,'Не проверен')
+ assert.equal(el.saved.attempts[0].status,'Пройден')
+})
