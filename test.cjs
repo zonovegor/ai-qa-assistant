@@ -54,3 +54,22 @@ test('#6 отделяем единицы от служебных слов',()=>{
  assert.ok(analyze('Билеты от 1 до 5 включительно.').cases.every(c=>!c.step.includes('включительно')))
  assert.match(analyze('Файл от 1 до 5 МБ включительно').cases[0].step,/МБ$/)
 })
+
+test('#7 факт дефекта сохраняется в журнале, истории и Excel после ретеста',async()=>{
+ const elements={},vm=require('node:vm')
+ let saved
+ const ctx=vm.createContext({analyze,report,document:{getElementById:id=>elements[id]??={}},localStorage:{getItem(){},setItem(k,s){saved=JSON.parse(s)}}})
+ vm.runInContext(require('node:fs').readFileSync(__dirname+'/app.js','utf8'),ctx)
+ vm.runInContext("Object.assign(plan.cases[0],{status:'Дефект',actual:'Сбой',env:'QA'});storePlan()",ctx)
+ elements.results.onchange({target:{dataset:{status:'0'},value:'Пройден'}})
+ const p=saved[0]
+ assert.equal(p.cases[0].actual,'')
+ assert.equal(p.cases[0].status,'Пройден')
+ assert.equal(p.attempts[0].actual,'Сбой')
+ elements.tabs.onclick({target:{dataset:{tab:'5'}}})
+ assert.match(elements.results.innerHTML,/Сбой/)
+ const file=await require('./excel')(p)
+ const zip=await JSZip.loadAsync(await file.arrayBuffer())
+ assert.match(await zip.file('xl/worksheets/sheet4.xml').async('string'),/Сбой/)
+ assert.doesNotMatch(await zip.file('xl/worksheets/sheet3.xml').async('string'),/Сбой/)
+})

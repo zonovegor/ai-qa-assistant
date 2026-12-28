@@ -43,6 +43,11 @@ $('recent').onclick=()=>{
  })
  if($('forget'))$('forget').onclick=()=>{if(confirm('Удалить все записи истории с этого устройства?')){library=[];persist();$('popup').close()}}
 }
+function archiveAttempt(c){
+ if(c.status==='Не проверен')return
+ const {code,step,expected,status,env,actual}=c
+ ;(plan.attempts??=[]).push({code,step,expected,status,env,actual,archived:new Date().toISOString()})
+}
 function edit(i,defect=false){
  const c=plan.cases[i]
  modal(c.code+' · '+c.id,'<p>'+esc(plan.req[c.id.slice(1)-1])+'</p><form id="editor"><label>Шаги<textarea maxlength="900" required id="step">'+esc(c.step)+'</textarea></label><label>Ожидаемый результат<textarea maxlength="900" required id="expected">'+esc(c.expected)+'</textarea></label><label>Окружение<input id="env" maxlength="150" placeholder="Браузер, ОС, сборка" value="'+esc(c.env)+'"></label><label>Фактический результат<textarea id="actual" maxlength="900" placeholder="Что произошло?">'+esc(c.actual)+'</textarea></label><button class="primary">Сохранить'+(defect?' дефект':' изменения')+'</button></form>')
@@ -50,9 +55,12 @@ function edit(i,defect=false){
  $('editor').onsubmit=e=>{
   e.preventDefault()
   for(const k of ['step','expected','actual','env'])if($(k).required&&!$(k).value.trim()){ $(k).focus();return }
-  if(!defect&&(c.step!==$('step').value.trim()||c.expected!==$('expected').value.trim()))c.status='Не проверен'
+  const changed=c.step!==$('step').value.trim()||c.expected!==$('expected').value.trim()
+  if(changed||defect||c.actual!==$('actual').value.trim()||c.env!==$('env').value.trim())archiveAttempt(c)
+  if(!defect&&changed)c.status='Не проверен'
   for(const k of ['step','expected','actual','env'])c[k]=$(k).value.trim()
   if(defect)c.status='Дефект'
+  else if(changed){c.actual='';c.env=''}
   storePlan();$('popup').close();render()
  }
 }
@@ -62,11 +70,12 @@ function render(){
  $('title').textContent='Результаты'
  $('count').textContent='Проверено '+done.length+' из '+cases.length
  $('stats').innerHTML='<strong>'+covered+'/'+req.length+'</strong> требований с кейсами · <strong>'+issues.length+'</strong> вопросов'
- $('tabs').innerHTML=['Тест-кейсы','Чек-лист','Вопросы','Дефекты ('+bugs.length+')','Покрытие'].map((v,i)=>'<button data-tab="'+i+'" class="'+(i===tab?'active':'')+'">'+v+'</button>').join('')
+ $('tabs').innerHTML=['Тест-кейсы','Чек-лист','Вопросы','Дефекты ('+bugs.length+')','Покрытие','Журнал'].map((v,i)=>'<button data-tab="'+i+'" class="'+(i===tab?'active':'')+'">'+v+'</button>').join('')
  const ref=id=>esc(req[+id.slice(1)-1])
  $('results').innerHTML=tab===0?cases.map((c,i)=>'<article><div class="bar"><em>'+c.code+' / '+c.id+'</em><mark class="'+(c.type==='Негативный'?'warn':'')+'">'+c.type+'</mark></div><small>'+ref(c.id)+'</small><p><strong>'+esc(c.step)+'</strong></p><p>'+esc(c.expected)+'</p><div class="bar"><button data-edit="'+i+'">Изменить</button><select aria-label="Статус '+c.code+'" data-status="'+i+'">'+['Не проверен','Пройден','Дефект'].map(s=>'<option '+(s===c.status?'selected':'')+'>'+s+'</option>').join('')+'</select></div></article>').join('')||'Посмотрите вкладку «Вопросы».':
  tab===1?cases.map((c,i)=>'<article><label><input type="checkbox" data-check="'+i+'" '+(c.status==='Пройден'?'checked':'')+(c.status==='Дефект'?' disabled':'')+'>'+c.code+' · '+esc(c.step)+'</label><p>'+esc(c.expected)+'</p><small>'+c.status+'</small></article>').join('')||'Нет проверок':
  tab===2?issues.map(q=>'<article><em>'+q.id+'</em> '+ref(q.id)+'<p>'+esc(q.msg)+'</p></article>').join('')||'Правила не нашли вопросов. Проверьте требования вручную.':
+ tab===5?(plan.attempts||[]).slice().reverse().map(c=>'<article><strong>'+esc(c.status)+'</strong> · '+esc(new Date(c.archived).toLocaleString('ru'))+'<pre>'+esc([c.code+' · '+c.step,c.expected,c.env,c.actual].filter(Boolean).join('\n'))+'</pre></article>').join('')||'Здесь появятся предыдущие результаты после изменения статуса или правки выполненного кейса.':
  tab===3?bugs.map(c=>'<article><pre>'+esc(report(c,req[c.id.slice(1)-1]))+'</pre><button data-edit="'+cases.indexOf(c)+'">Изменить</button></article>').join('')||'Выберите «Дефект» в статусе тест-кейса и опишите наблюдение.':
  '<p>Учитывается наличие сценария для требования. Это не оценка полноты тестирования.</p>'+req.map((v,i)=>{const row=cases.filter(c=>c.id==='R'+(i+1));return '<article>R'+(i+1)+' · '+esc(v)+'<p>'+ (row.map(c=>c.code+' — '+c.status).join(' · ')||'Нет сценария')+'</p></article>'}).join('')
 }
@@ -75,6 +84,8 @@ $('results').onclick=e=>{if(e.target.dataset.edit)edit(+e.target.dataset.edit)}
 $('results').onchange=e=>{
  const el=e.target,i=+(el.dataset.status??el.dataset.check),c=plan.cases[i]
  if(el.value==='Дефект'){el.value=c.status;edit(i,true);return}
+ archiveAttempt(c)
+ c.actual='';c.env=''
  c.status=el.type==='checkbox'?(el.checked?'Пройден':'Не проверен'):el.value
  storePlan();render()
 }
